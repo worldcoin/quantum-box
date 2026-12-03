@@ -2,7 +2,7 @@
 name = "quantum-box"
 version = "0.2.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.87"
 license = "MIT"
 description = "Anonymous sealed box with a post-quantum hybrid KEM (ML-KEM + X25519)"
 exclude = ["header-full.jpg"]
@@ -14,6 +14,11 @@ hpke = { version = "0.14", default-features = false, features = ["alloc", "chach
 thiserror = "2"
 x-wing = { version = "0.1", features = ["zeroize"] }
 zeroize = "1"
+# Explicit dependencies to enable zeroize
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["zeroize"] }
+cipher = { version = "0.5", features = ["zeroize"] }
+poly1305 = { version = "0.9", features = ["zeroize"] }
+sha2 = { version = "0.11", default-features = false, features = ["zeroize"] }
 
 [dev-dependencies]
 hex = "0.4"
