@@ -325,11 +325,11 @@ mod tests {
         let (sk, pk) = keypair(&[0u8; 32]);
 
         let sealed = PublicKey::seal(&pk, &[], None).unwrap();
-        assert!(!sealed.is_empty());
+        assert_eq!(sealed.len(), Header::LEN + ENC_LEN + TAG_LEN);
 
         let unsealed = SecretKey::unseal(&sk, &sealed, None).unwrap();
 
-        assert!(unsealed.is_empty());
+        assert_eq!(unsealed, b"");
     }
 
     #[test]

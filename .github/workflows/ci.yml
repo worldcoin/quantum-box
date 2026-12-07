@@ -39,7 +39,7 @@ jobs:
         run: cargo fmt -- --check
 
       - name: Run clippy
-        run: cargo clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
 
   test:
     name: Tests
@@ -72,6 +72,62 @@ jobs:
       - name: Build non-default features
         run: |
           cargo build
+
+  # The crypto crates pick SIMD or portable code by target and CPU, so open the known-answer
+  # vectors on the code paths that mobile and wasm builds run.
+  test-backends:
+    name: Tests (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # iOS and aarch64 Android, e.g. NEON ChaCha20
+          - name: arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          # The portable code that armv7 Android and wasm32 builds run
+          - name: wasm32
+            runner: ubuntu-latest
+            target: wasm32-wasip1
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (https://github.com/actions/checkout/releases/tag/v6.0.2)
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable branch HEAD as of 2026-05-20 (https://github.com/dtolnay/rust-toolchain/tree/stable)
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+
+      - name: Install wasmtime
+        if: matrix.target == 'wasm32-wasip1'
+        uses: bytecodealliance/actions/wasmtime/setup@9152e710e9f7182e4c29ad218e4f335a7b203613 # v1.1.3 (https://github.com/bytecodealliance/actions/releases/tag/v1.1.3)
+        with:
+          version: v50.0.3
+
+      # sha2 has a wasm32 SIMD path behind simd128, which would replace the portable code.
+      - name: Check wasm32 still runs portable code
+        if: matrix.target == 'wasm32-wasip1'
+        run: |
+          if rustc --print cfg --target wasm32-wasip1 | grep -qx 'target_feature="simd128"'; then
+            echo "::error::wasm32-wasip1 now enables simd128, so sha2 skips its portable code"
+            exit 1
+          fi
+
+      # wasm32 aborts on the first panic: --nocapture keeps its message, but the rest of that
+      # test binary doesn't run (--no-fail-fast still runs the others).
+      - name: Run tests
+        env:
+          CARGO_TARGET_WASM32_WASIP1_RUNNER: wasmtime
+        run: cargo test --target ${{ matrix.target }} --no-fail-fast -- --nocapture
 
   cross:
     name: Cross-compile (${{ matrix.target }})
