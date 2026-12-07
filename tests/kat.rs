@@ -6,8 +6,8 @@
 //!
 //! Each vector in `kat/vectors.json` seals `plaintext` to the key derived from `seed`, with
 //! `eseed` as the 64-byte X-Wing encapsulation randomness (the ML-KEM message, then the X25519
-//! ephemeral secret). `generate` builds them with `hpke` directly rather than through Holocron,
-//! so a Holocron bug can't leak into the vectors. The first three reuse the `seed` and `eseed`
+//! ephemeral secret). `generate` builds them with `hpke` directly rather than through Quantum Box,
+//! so a Quantum Box bug can't leak into the vectors. The first three reuse the `seed` and `eseed`
 //! of the [X-Wing draft's test vectors], whose published shared secrets let anyone open them
 //! with just an RFC 9180 key schedule and ChaCha20-Poly1305.
 //!
@@ -21,7 +21,6 @@
 
 use std::convert::Infallible;
 
-use holocron::{PublicKey, SecretKey};
 use hpke::{
     Deserializable, Kem, OpModeS, Serializable,
     aead::ChaCha20Poly1305,
@@ -30,6 +29,7 @@ use hpke::{
     rand_core::{TryCryptoRng, TryRng, utils},
     single_shot_seal_with_rng,
 };
+use quantum_box::{PublicKey, SecretKey};
 use serde::{Deserialize, Serialize};
 
 const VECTORS: &str = include_str!("kat/vectors.json");
